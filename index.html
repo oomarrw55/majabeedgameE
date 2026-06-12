@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مجابيد</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+:root{
+  --db:#0a0e1a;--mb:#0d1530;--ab:#1a3a6e;
+  --gold:#f0c040;--gold2:#e8a020;
+  --red:#e84444;--green:#44cc88;
+  --cr:#d62828;--cb:#1a1a2e;--r:13px;
+  --team-a:#4488ff;--team-b:#ff6644;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--db);color:#fff;min-height:100vh;overflow-x:hidden}
+
+/* ── SCREENS ── */
+.sc{display:none;min-height:100vh;padding:14px;flex-direction:column}
+.sc.active{display:flex}
+
+/* ── LOGO ── */
+.logo{text-align:center;padding:28px 0 14px}
+.logo h1{font-size:3rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:4px}
+.logo p{color:#88aadd;font-size:.82rem;margin-top:4px}
+
+/* ── FORM ── */
+.fg{margin-bottom:12px}
+label{display:block;color:#aaccff;margin-bottom:4px;font-size:.82rem}
+input[type=text],input[type=password],select{
+  width:100%;padding:12px 13px;background:var(--mb);
+  border:1.5px solid var(--ab);border-radius:var(--r);
+  color:#fff;font-size:.95rem;outline:none;font-family:inherit
+}
+input:focus,select:focus{border-color:var(--gold)}
+input::placeholder{color:#446}
+select option{background:var(--mb)}
+
+/* ── BUTTONS ── */
+.btn{width:100%;padding:12px;border:none;border-radius:var(--r);font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a0800}
+.btn-gold:active{transform:scale(.97)}
+.btn-outline{background:transparent;border:1.5px solid var(--ab);color:#aaccff;margin-top:7px}
+.btn-red{background:var(--red);color:#fff}
+.btn-green{background:var(--green);color:#002}
+.btn-blue{background:#2255cc;color:#fff}
+.btn-sm{width:auto;padding:6px 13px;font-size:.78rem}
+.btn-xs{width:auto;padding:4px 9px;font-size:.72rem}
+
+/* ── AVATAR ── */
+.av-sec{text-align:center;margin-bottom:18px}
+.av-prev{width:96px;height:96px;border-radius:50%;border:3px solid var(--gold);margin:0 auto 8px;background:var(--ab);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:2.8rem;cursor:pointer}
+.av-prev img{width:100%;height:100%;object-fit:cover}
+
+/* ── SERVER LIST ── */
+.srv-card{background:var(--mb);border:1.5px solid var(--ab);border-radius:var(--r);padding:13px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .2s}
+.srv-card:active{border-color:var(--gold)}
+.srv-nm{font-weight:700;font-size:.95rem}
+.srv-inf{color:#88aadd;font-size:.75rem;margin-top:3px}
+.badge{padding:3px 9px;border-radius:18px;font-size:.7rem;font-weight:700}
+.bw{background:#1a4a2a;color:var(--green)}
+.bp{background:#4a1a1a;color:var(--red)}
+
+/* ── PLAYER ROW ── */
+.pr{display:flex;align-items:center;background:var(--mb);border-radius:9px;padding:8px 11px;margin-bottom:6px;gap:9px}
+.av-sm{width:36px;height:36px;border-radius:50%;background:var(--ab);display:flex;align-items:center;justify-content:center;font-size:1.1rem;overflow:hidden;flex-shrink:0}
+.av-sm img{width:100%;height:100%;object-fit:cover}
+.hb{font-size:.65rem;background:var(--gold);color:#1a0800;padding:2px 7px;border-radius:9px;margin-left:4px;font-weight:700}
+.tb{font-size:.65rem;padding:2px 7px;border-radius:9px;margin-left:4px;font-weight:700}
+.ta{background:rgba(68,136,255,.25);color:#88aaff;border:1px solid var(--team-a)}
+.tb2{background:rgba(255,102,68,.25);color:#ffaa88;border:1px solid var(--team-b)}
+
+/* ── GAME LAYOUT ── */
+#gameSc{background:radial-gradient(ellipse at center,#0d2a0d,#051505);padding:6px}
+.gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;flex-wrap:wrap;gap:4px}
+.ti{padding:4px 11px;border-radius:18px;font-size:.8rem;font-weight:700;background:var(--gold);color:#1a0800;transition:background .3s}
+.timer-box{color:#88ff88;font-size:.75rem;font-family:monospace}
+
+/* Opponents */
+.opp-row{display:flex;justify-content:center;gap:5px;margin-bottom:5px;flex-wrap:wrap}
+.opp{background:rgba(10,20,50,.88);border:1.5px solid var(--ab);border-radius:9px;padding:5px 7px;text-align:center;min-width:60px;transition:border-color .3s,box-shadow .3s}
+.opp.ct{border-color:var(--gold);box-shadow:0 0 10px rgba(240,192,64,.45)}
+.opp.team-a{border-color:var(--team-a)}
+.opp.team-b{border-color:var(--team-b)}
+.opp-av{width:30px;height:30px;border-radius:50%;background:var(--ab);display:flex;align-items:center;justify-content:center;font-size:.95rem;margin:0 auto 2px;overflow:hidden}
+.opp-av img{width:100%;height:100%;object-fit:cover}
+.opp-n{font-size:.62rem;color:#aaccff}
+.opp-c{font-size:.95rem;font-weight:700;color:var(--gold)}
+.opp-partner{font-size:.58rem;color:#88ccff}
+
+/* Field */
+.field-wrap{background:rgba(0,50,0,.45);border:2px solid #2a5a2a;border-radius:13px;padding:9px;margin-bottom:5px;min-height:100px}
+.field-lbl{color:#88ff88;font-size:.7rem;margin-bottom:5px;font-weight:600}
+.field-row{display:flex;flex-wrap:wrap;gap:5px}
+
+/* Cards */
+.card{width:52px;height:76px;border-radius:7px;background:#fff;border:2px solid #ddd;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;user-select:none;transition:transform .12s,box-shadow .12s;position:relative}
+.card:active{transform:scale(.92)}
+.card.sel{transform:translateY(-13px);box-shadow:0 8px 20px rgba(240,192,64,.85);border-color:var(--gold);border-width:3px}
+.card.fsel{box-shadow:0 0 16px rgba(68,204,136,.9);border-color:var(--green);border-width:3px}
+.card.anim-in{animation:cardIn .25s ease-out}
+@keyframes cardIn{from{transform:scale(0) rotate(-15deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.cr{font-size:1.1rem;font-weight:900;line-height:1}
+.cs{font-size:.9rem;line-height:1}
+.card.red .cr,.card.red .cs{color:var(--cr)}
+.card.blk .cr,.card.blk .cs{color:var(--cb)}
+.card.jok{background:linear-gradient(135deg,#1a0040,#400060)}
+.card.jok .cr{color:var(--gold);font-size:1.2rem}
+.card.jok .cs{color:#ff88ff;font-size:.65rem}
+.cpts{position:absolute;top:2px;right:3px;font-size:.5rem;color:#999;font-weight:700}
+.card.red .cpts{color:#c44}
+
+/* Bank */
+.bank-area{margin-top:5px;background:rgba(40,20,0,.5);border:1.5px solid #6a4a00;border-radius:11px;padding:7px 9px}
+.bank-lbl{color:var(--gold);font-size:.7rem;margin-bottom:4px;font-weight:600;display:flex;justify-content:space-between}
+.bank-stack{display:flex;gap:2px;flex-wrap:wrap;max-height:50px;overflow:hidden}
+.bc{width:24px;height:36px;border-radius:3px;background:#fff;border:1px solid #aaa;font-size:.48rem;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
+.bc.r{color:#d62828}.bc.b{color:#111}
+.bc.j{background:linear-gradient(135deg,#1a0040,#400060);color:var(--gold)}
+
+/* Opponent Banks */
+.opp-banks{display:flex;gap:5px;justify-content:center;margin-bottom:5px;flex-wrap:wrap}
+.opp-bank-box{background:rgba(10,20,50,.7);border:1px solid var(--ab);border-radius:8px;padding:4px 7px;text-align:center;cursor:pointer;min-width:55px;transition:border-color .2s}
+.opp-bank-box:hover{border-color:var(--gold)}
+.opp-bank-nm{font-size:.6rem;color:#aaccff}
+.opp-bank-cnt{font-size:.8rem;font-weight:700;color:var(--gold)}
+.opp-bank-stack{display:flex;gap:1px;margin-top:2px;justify-content:center;max-width:80px;flex-wrap:wrap}
+
+/* Hand */
+.hand-area{background:rgba(0,0,60,.4);border:2px solid var(--ab);border-radius:13px;padding:9px;margin-top:5px}
+.hl{color:#aaccff;font-size:.7rem;margin-bottom:5px;font-weight:600}
+.hs{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+.hs::-webkit-scrollbar{height:3px}
+.hs::-webkit-scrollbar-thumb{background:var(--ab);border-radius:2px}
+
+/* Action bar */
+.abar{position:fixed;bottom:0;left:0;right:0;background:rgba(10,14,26,.97);border-top:1.5px solid var(--ab);padding:8px 10px;display:flex;gap:7px;z-index:100;flex-wrap:wrap}
+.abar .btn{flex:1;padding:10px;font-size:.82rem;min-width:60px}
+
+/* Score */
+.sc-card{background:var(--mb);border-radius:var(--r);padding:13px;margin-bottom:9px;border:1.5px solid var(--ab)}
+.sc-rank{font-size:1.7rem;text-align:center;margin-bottom:2px}
+.gm{color:#ffd700}.sm{color:#c0c0c0}.bm{color:#cd7f32}
+.sc-nm{font-size:.95rem;font-weight:700;text-align:center}
+.sc-pts{font-size:1.5rem;font-weight:900;color:var(--gold);text-align:center}
+.sc-bd{display:flex;justify-content:space-around;margin-top:6px;font-size:.75rem;color:#88aadd}
+
+/* Toasts */
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(10,20,50,.97);border:1.5px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:18px;font-size:.85rem;z-index:9999;display:none;text-align:center;max-width:88%;pointer-events:none}
+#dnotif{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:rgba(0,70,0,.95);border:1.5px solid var(--green);color:var(--green);padding:6px 14px;border-radius:18px;font-size:.8rem;z-index:9998;display:none;text-align:center;pointer-events:none}
+
+/* Claim popup */
+#claimPop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--mb);border:2px solid var(--gold);border-radius:var(--r);padding:16px;z-index:500;width:86%;max-width:310px;display:none;text-align:center}
+#claimPop h3{color:var(--gold);margin-bottom:8px;font-size:.95rem}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:400;display:none}
+
+/* Misc */
+.stitle{color:var(--gold);font-size:.8rem;font-weight:700;margin-bottom:9px;border-bottom:1px solid var(--ab);padding-bottom:5px}
+.ehint{color:#446;text-align:center;padding:22px 0;font-size:.85rem}
+.ibox{background:var(--mb);border-radius:8px;padding:8px 11px;color:#88aadd;font-size:.76rem;margin-bottom:9px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #446;border-top-color:var(--gold);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ctimer{font-size:2rem;font-weight:900;color:var(--red);animation:pu .5s infinite alternate}
+@keyframes pu{from{opacity:1}to{opacity:.3}}
+.sb{height:65px}
+.srv-list{flex:1;overflow-y:auto;margin:8px 0}
+.team-banner{border-radius:8px;padding:5px 10px;font-size:.73rem;text-align:center;margin-bottom:7px;font-weight:600}
+.menu-btn{position:fixed;top:12px;right:12px;background:var(--mb);border:1.5px solid var(--ab);color:var(--gold);border-radius:8px;padding:6px 11px;font-size:1rem;cursor:pointer;z-index:300}
+
+/* Guide */
+.guide-section{background:var(--mb);border-radius:10px;padding:12px;margin-bottom:10px;border-right:3px solid var(--gold)}
+.guide-section h3{color:var(--gold);font-size:.9rem;margin-bottom:6px}
+.guide-section p,.guide-section li{color:#aaccff;font-size:.8rem;line-height:1.6;margin-bottom:4px}
+.guide-section ul{padding-right:16px}
+
+/* Settings */
+.set-row{background:var(--mb);border-radius:10px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.set-lbl{color:#aaccff;font-size:.85rem}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:8px;border:1.5px solid var(--ab);border-radius:8px;background:transparent;color:#aaccff;font-size:.8rem;cursor:pointer;text-align:center;transition:all .15s}
+.tab.active{background:var(--gold);color:#1a0800;border-color:var(--gold);font-weight:700}
+
+/* Animations */
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide-up{animation:slideUp .3s ease-out}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+<div id="dnotif"></div>
+<div id="overlay"></div>
+<button class="menu-btn" id="menuBtn" onclick="openMenu()" style="display:none">☰</button>
+
+<!-- Claim Popup -->
+<div id="claimPop">
+  <h3 id="cTitle">طلب ورقة!</h3>
+  <p id="cInfo" style="color:#aaccff;font-size:.82rem;margin-bottom:9px"></p>
+  <div id="cTimer" class="ctimer">3</div>
+  <div style="display:flex;gap:7px;margin-top:12px">
+    <button class="btn btn-gold" onclick="doChal()">عارض! 🤜</button>
+    <button class="btn btn-outline" onclick="skipChal()">تجاهل</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 1: REGISTER
+══════════════════════════════════════════════ -->
+<div id="regSc" class="sc active">
+  <div class="logo"><h1>مجابيد</h1><p>لعبة الورق الخليجية</p></div>
+  <div class="av-sec">
+    <div class="av-prev" id="avPrev" onclick="pickAv()">🎴</div>
+    <div style="color:#88aadd;font-size:.8rem">اضغط لاختيار صورتك 📷</div>
+    <input type="file" id="avIn" accept="image/*" style="display:none" onchange="onAv(event)">
+  </div>
+  <div class="fg"><label>اسمك في اللعبة</label><input type="text" id="rName" placeholder="أدخل اسمك..." maxlength="20"></div>
+  <button class="btn btn-gold" onclick="doReg()">إنشاء حساب ←</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2: SERVERS
+══════════════════════════════════════════════ -->
+<div id="srvSc" class="sc">
+  <div class="logo" style="padding:12px 0 8px"><h1 style="font-size:1.8rem">مجابيد</h1></div>
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:13px;background:var(--mb);padding:8px 11px;border-radius:10px">
+    <div class="av-sm" id="myAvSm">🎴</div>
+    <div><div id="myNm" style="font-weight:700"></div><div style="color:#88aadd;font-size:.7rem">مرحباً!</div></div>
+    <button class="btn btn-sm btn-outline" style="margin-right:auto;margin-top:0" onclick="showS('settSc')">⚙️</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('available')">🌐 متاحة</button>
+    <button class="tab" onclick="switchTab('create')">➕ إنشاء</button>
+  </div>
+
+  <div id="tabAvail">
+    <div class="srv-list" id="srvList"><div class="ehint">لا توجد خوادم...</div></div>
+    <button class="btn btn-outline" onclick="refSrv()" style="margin-top:0">🔄 تحديث</button>
+  </div>
+
+  <div id="tabCreate" style="display:none">
+    <div class="fg"><label>اسم الخادم</label><input type="text" id="sName" placeholder="غرفة الأبطال" maxlength="30"></div>
+    <div class="fg"><label>كلمة مرور (اختياري)</label><input type="password" id="sPass" placeholder="اتركها فارغة للعام"></div>
+    <div class="fg"><label>عدد اللاعبين</label>
+      <select id="sMax"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select>
+    </div>
+    <div class="fg"><label>وضع اللعب</label>
+      <select id="sMode"><option value="auto">🤖 تلقائي</option><option value="solo">⚔️ فردي</option><option value="2v2">2 ضد 2</option><option value="2v3">2 ضد 3</option><option value="3v3">3 ضد 3</option><option value="4v4">4 ضد 4</option></select>
+    </div>
+    <button class="btn btn-gold" onclick="crSrv()">إنشاء الخادم ✨</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 3: LOBBY
+══════════════════════════════════════════════ -->
+<div id="lobSc" class="sc">
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:13px">
+    <button onclick="leaveLob()" style="background:none;border:none;color:#aaccff;font-size:1.4rem;cursor:pointer">←</button>
+    <h2 id="lobNm" style="font-size:1.05rem;color:var(--gold)"></h2>
+  </div>
+  <div class="ibox">📋 رمز: <strong id="lobCode" style="color:var(--gold);letter-spacing:3px;font-size:1.05rem"></strong> — شاركه مع أصدقائك</div>
+  <div class="stitle">👥 اللاعبون (<span id="plCnt">0</span>/<span id="plMax">8</span>)</div>
+  <div id="plList"></div>
+  <div id="specList" style="margin-top:6px"></div>
+  <div id="hostCtrl" style="display:none;margin-top:16px">
+    <button class="btn btn-gold" onclick="startG()">🎮 بدء اللعبة!</button>
+    <p style="color:#88aadd;font-size:.75rem;margin-top:5px;text-align:center">لاعبان على الأقل • الفرق عشوائية</p>
+  </div>
+  <div id="waitMsg" style="display:none;text-align:center;padding:20px 0;color:#88aadd">انتظار المضيف... <span class="spin"></span></div>
+</div>
+
+<!-- JOIN PASSWORD -->
+<div id="joinSc" class="sc">
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:20px">
+    <button onclick="showS('srvSc')" style="background:none;border:none;color:#aaccff;font-size:1.4rem;cursor:pointer">←</button>
+    <h2 id="joinNm" style="color:var(--gold);font-size:1.05rem"></h2>
+  </div>
+  <div class="fg" id="joinPasSec"><label>كلمة المرور</label><input type="password" id="joinPas" placeholder="أدخل كلمة المرور..."></div>
+  <div style="margin-bottom:10px">
+    <label><input type="checkbox" id="joinSpec" style="width:auto;margin-left:6px"> انضمام كمتفرج 👁</label>
+  </div>
+  <button class="btn btn-gold" onclick="confJoin()">دخول →</button>
+  <button class="btn btn-outline" onclick="showS('srvSc')">إلغاء</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 4: GAME
+══════════════════════════════════════════════ -->
+<div id="gameSc" class="sc">
+  <!-- Header -->
+  <div class="gh">
+    <div class="ti" id="turnLbl">دور: ...</div>
+    <div class="timer-box" id="gameTimer">⏱ 00:00</div>
+    <div style="color:#88ff88;font-size:.75rem" id="drawCnt">📦 0</div>
+  </div>
+
+  <!-- Team banner -->
+  <div id="teamBanner" class="team-banner" style="display:none"></div>
+
+  <!-- Opponents -->
+  <div class="opp-row" id="oppRow"></div>
+
+  <!-- Opponent banks -->
+  <div class="opp-banks" id="oppBanks"></div>
+
+  <!-- Field -->
+  <div class="field-wrap">
+    <div class="field-lbl">🃏 الميدان</div>
+    <div class="field-row" id="fldRow"></div>
+  </div>
+
+  <!-- My bank -->
+  <div class="bank-area">
+    <div class="bank-lbl">
+      <span>🏦 بنكي: <span id="myBkCnt">0</span> | <span id="myBkPts" style="color:#ffcc44">0 نقطة</span></span>
+    </div>
+    <div class="bank-stack" id="myBkStack"></div>
+  </div>
+
+  <!-- My hand -->
+  <div class="hand-area">
+    <div class="hl">🤚 يدي: <span id="myHdCnt">0</span></div>
+    <div class="hs" id="myHd"></div>
+  </div>
+
+  <div class="sb"></div>
+
+  <!-- Action bar -->
+  <div class="abar">
+    <button class="btn btn-gold" id="claimBtn" onclick="doClaim()" disabled>هات! 👊</button>
+    <button class="btn btn-outline" id="meydanaBtn" onclick="doMeydana()" disabled>ميدنة 🃏</button>
+    <button class="btn btn-outline btn-sm" onclick="doEndTurn()" id="endTurnBtn" style="display:none">انهِ دوري</button>
+    <button class="btn btn-outline btn-sm" onclick="cancelSel()" style="color:var(--red)">✕</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 5: SCORES
+══════════════════════════════════════════════ -->
+<div id="scoreSc" class="sc">
+  <div class="logo" style="padding:16px 0 8px"><h1 style="font-size:1.7rem">النتائج 🏆</h1></div>
+  <div id="gameDuration" style="text-align:center;color:#88aadd;font-size:.8rem;margin-bottom:10px"></div>
+  <div id="teamScoreBox" style="margin-bottom:10px"></div>
+  <div id="scoreList" style="flex:1;overflow-y:auto"></div>
+  <div style="display:flex;gap:9px;margin-top:13px">
+    <button class="btn btn-gold" onclick="playAgn()">إعادة 🔄</button>
+    <button class="btn btn-outline" onclick="exitG()">خروج 🚪</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 6: GUIDE
+══════════════════════════════════════════════ -->
+<div id="guideSc" class="sc">
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
+    <button onclick="closeMenu()" style="background:none;border:none;color:#aaccff;font-size:1.4rem;cursor:pointer">←</button>
+    <h2 style="color:var(--gold)">📖 دليل اللعبة</h2>
+  </div>
+  <div style="flex:1;overflow-y:auto">
+    <div class="guide-section"><h3>🎯 الهدف</h3><p>اجمع أكبر عدد من النقاط عن طريق أخذ الأوراق ذات القيمة من الميدان.</p></div>
+    <div class="guide-section"><h3>🃏 الميدان</h3><p>7 أوراق موضوعة في وسط الطاولة. تطابق الأرقام فقط — اللون لا يهم.</p></div>
+    <div class="guide-section"><h3>👊 "هات"</h3><ul><li>اختر ورقة من يدك</li><li>اختر ورقة من الميدان بنفس الرقم</li><li>اضغط "هات!"</li><li>الورقتان تذهبان لبنكك</li><li>تستمر في نفس دورك للأكل أكثر</li></ul></div>
+    <div class="guide-section"><h3>⚡ المعارضة</h3><p>إذا طلب لاعب ورقة وعندك نفس الرقم، يمكنك معارضته خلال 3 ثوانٍ. الطالب يفوز بجميع الأوراق.</p></div>
+    <div class="guide-section"><h3>🃏 ميدنة</h3><p>ضع ورقة من يدك في الميدان وانتقل الدور للاعب التالي. استخدمها إذا ما عندك تطابق.</p></div>
+    <div class="guide-section"><h3>🃏 الجوكر</h3><ul><li>يطابق أي رقم</li><li>يأخذ أي ورقة من الميدان</li><li>قيمته 50 نقطة في البنك</li></ul></div>
+    <div class="guide-section"><h3>📦 السحب</h3><p>في بداية كل دور تُسحب أوراق تلقائياً لتكتمل يدك 7. إذا خلص السحب تلعب بما في يدك.</p></div>
+    <div class="guide-section"><h3>🏦 البنك</h3><p>الأوراق التي تأخذها تتراكم في بنكك. الأوراق ذات النقاط: 10، J، Q، K، A = 10 نقطة. الجوكر = 50 نقطة.</p></div>
+    <div class="guide-section"><h3>🤝 الفرق</h3><p>4 لاعبين: 2 ضد 2. لا تعارض شريكك. مجموع نقاط الفريق يحدد الفائز.</p></div>
+    <div class="guide-section"><h3>🏆 النهاية</h3><p>تنتهي اللعبة عندما يخلص السحب وتنتهي أوراق الجميع. من أكثر نقاطاً يفوز.</p></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 7: SETTINGS
+══════════════════════════════════════════════ -->
+<div id="settSc" class="sc">
+  <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
+    <button onclick="showS('srvSc')" style="background:none;border:none;color:#aaccff;font-size:1.4rem;cursor:pointer">←</button>
+    <h2 style="color:var(--gold)">⚙️ الإعدادات</h2>
+  </div>
+  <div style="flex:1;overflow-y:auto">
+    <div class="stitle">الملف الشخصي</div>
+    <div style="text-align:center;margin-bottom:14px">
+      <div class="av-prev" id="settAv" onclick="pickSettAv()" style="margin:0 auto 8px">🎴</div>
+      <input type="file" id="settAvIn" accept="image/*" style="display:none" onchange="onSettAv(event)">
+    </div>
+    <div class="fg"><label>الاسم</label><input type="text" id="settName" maxlength="20"></div>
+    <button class="btn btn-gold" onclick="saveSettings()">💾 حفظ التغييرات</button>
+
+    <div class="stitle" style="margin-top:16px">الثيم</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn btn-sm btn-outline" onclick="setTheme('dark')">🌙 داكن</button>
+      <button class="btn btn-sm btn-outline" onclick="setTheme('blue')">💙 أزرق</button>
+      <button class="btn btn-sm btn-outline" onclick="setTheme('green')">💚 أخضر</button>
+    </div>
+
+    <div class="stitle">الحساب</div>
+    <button class="btn btn-red" onclick="doLogout()">🚪 تسجيل خروج</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MENU OVERLAY
+══════════════════════════════════════════════ -->
+<div id="menuOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:600">
+  <div style="background:var(--mb);width:80%;max-width:280px;height:100%;padding:20px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div class="av-sm" id="menuAv">🎴</div>
+      <div id="menuNm" style="font-weight:700"></div>
+    </div>
+    <button class="btn btn-outline" onclick="closeMenu();showS('guideSc')">📖 دليل اللعبة</button>
+    <button class="btn btn-outline" onclick="closeMenu();showS('settSc')">⚙️ الإعدادات</button>
+    <button class="btn btn-outline" onclick="closeMenu();showS('srvSc')">🏠 الرئيسية</button>
+    <div style="flex:1"></div>
+    <button class="btn btn-red" onclick="doLogout()">🚪 خروج</button>
+    <button class="btn btn-outline" onclick="closeMenu()">✕ إغلاق</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let uid = localStorage.getItem('mj_uid');
+let udata = JSON.parse(localStorage.getItem('mj_u') || 'null');
+let selSrvId=null, curSrvId=null, isHost=false;
+let plAv={}, plNm={};
+
+// Game
+let myHand=[], fldCards=[], myBank=[];
+let selHand=null, selFld=null;
+let curTurn=null, myPid=null;
+let players=[], hCount={};
+let myTeamId=null, teamsData={}, tNames={}, tColors={};
+let chalCard=null, chalTO=null;
+let gameStartTime=null, timerInt=null;
+let eatenThisTurn=false;
+let oppBanks={};
+
+const socket = io();
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+function showS(id){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  const inGame = id==='gameSc';
+  document.getElementById('menuBtn').style.display = inGame?'block':'none';
+}
+
+function toast(msg,dur=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(t._to);
+  t._to=setTimeout(()=>t.style.display='none',dur);
+}
+function dnotif(msg){
+  const d=document.getElementById('dnotif');
+  d.textContent=msg; d.style.display='block';
+  clearTimeout(d._to);
+  d._to=setTimeout(()=>d.style.display='none',2200);
+}
+function eh(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function pts(r){return {'10':10,'J':10,'Q':10,'K':10,'A':10,'JOKER':50}[r]||0}
+
+function switchTab(t){
+  document.getElementById('tabAvail').style.display=t==='available'?'flex':'none';
+  document.getElementById('tabCreate').style.display=t==='create'?'flex':'none';
+  if(t==='available'){document.getElementById('tabAvail').style.flexDirection='column';}
+  document.querySelectorAll('.tabs .tab').forEach((b,i)=>{
+    b.classList.toggle('active',(i===0&&t==='available')||(i===1&&t==='create'));
+  });
+}
+
+function openMenu(){
+  document.getElementById('menuAv').innerHTML = udata?.avatar?`<img src="${udata.avatar}">`:'🎴';
+  document.getElementById('menuNm').textContent = udata?.name||'';
+  document.getElementById('menuOverlay').style.display='block';
+}
+function closeMenu(){document.getElementById('menuOverlay').style.display='none';}
+
+// ════════════════════════════════════════════
+//  TIMER
+// ════════════════════════════════════════════
+function startTimer(){
+  gameStartTime=Date.now();
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    const s=Math.floor((Date.now()-gameStartTime)/1000);
+    const m=String(Math.floor(s/60)).padStart(2,'0');
+    const sec=String(s%60).padStart(2,'0');
+    document.getElementById('gameTimer').textContent=`⏱ ${m}:${sec}`;
+  },1000);
+}
+function stopTimer(){
+  clearInterval(timerInt);
+  const s=Math.floor((Date.now()-gameStartTime)/1000);
+  const m=String(Math.floor(s/60)).padStart(2,'0');
+  const sec=String(s%60).padStart(2,'0');
+  return `${m}:${sec}`;
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  if(uid&&udata){
+    applyUserUI();
+    socket.emit('join_personal_room',{user_id:uid});
+    showS('srvSc'); loadSrvs();
+  }
+});
+
+function applyUserUI(){
+  document.getElementById('myNm').textContent=udata.name;
+  if(udata.avatar){
+    document.getElementById('myAvSm').innerHTML=`<img src="${udata.avatar}">`;
+  }
+  document.getElementById('settName').value=udata.name||'';
+  const sa=document.getElementById('settAv');
+  if(udata.avatar) sa.innerHTML=`<img src="${udata.avatar}">`;
+}
+
+// ════════════════════════════════════════════
+//  REGISTER
+// ════════════════════════════════════════════
+let avData='';
+function pickAv(){document.getElementById('avIn').click();}
+function onAv(e){compressImg(e.target.files[0], d=>{avData=d; document.getElementById('avPrev').innerHTML=`<img src="${d}">`;});}
+
+function compressImg(file, cb){
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      const max=200; let w=img.width,h=img.height;
+      if(w>h){if(w>max){h*=max/w;w=max;}}else{if(h>max){w*=max/h;h=max;}}
+      c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',.7));
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+async function doReg(){
+  const name=document.getElementById('rName').value.trim();
+  if(!name){toast('❌ أدخل اسمك');return;}
+  const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,avatar:avData})});
+  const d=await res.json();
+  if(d.user_id){
+    uid=d.user_id; udata={name,avatar:avData};
+    localStorage.setItem('mj_uid',uid);
+    localStorage.setItem('mj_u',JSON.stringify(udata));
+    applyUserUI();
+    socket.emit('join_personal_room',{user_id:uid});
+    showS('srvSc'); loadSrvs();
+  }
+}
+
+// ════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════
+let settAvData='';
+function pickSettAv(){document.getElementById('settAvIn').click();}
+function onSettAv(e){compressImg(e.target.files[0],d=>{settAvData=d;document.getElementById('settAv').innerHTML=`<img src="${d}">`});}
+
+async function saveSettings(){
+  const name=document.getElementById('settName').value.trim();
+  if(!name){toast('❌ الاسم لا يمكن أن يكون فارغاً');return;}
+  const body={name};
+  if(settAvData) body.avatar=settAvData;
+  const res=await fetch(`/api/user/${uid}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await res.json();
+  if(d.ok){
+    udata={name:d.user.name,avatar:d.user.avatar||udata.avatar};
+    localStorage.setItem('mj_u',JSON.stringify(udata));
+    settAvData='';
+    applyUserUI();
+    toast('✅ تم حفظ التغييرات');
+    showS('srvSc');
+  }
+}
+
+function setTheme(t){
+  const themes={
+    dark:{'--db':'#0a0e1a','--mb':'#0d1530'},
+    blue:{'--db':'#070d1f','--mb':'#0a1535'},
+    green:{'--db':'#071209','--mb':'#0a1e0d'}
+  };
+  const th=themes[t]||themes.dark;
+  Object.entries(th).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
+  localStorage.setItem('mj_theme',t);
+  toast(`🎨 تم تطبيق الثيم`);
+}
+
+function doLogout(){
+  localStorage.removeItem('mj_uid'); localStorage.removeItem('mj_u');
+  uid=null; udata=null; avData='';
+  showS('regSc');
+  closeMenu();
+}
+
+// ════════════════════════════════════════════
+//  SERVERS
+// ════════════════════════════════════════════
+async function loadSrvs(){
+  try{
+    const res=await fetch('/api/servers');
+    const list=await res.json();
+    const el=document.getElementById('srvList');
+    if(!list.length){el.innerHTML='<div class="ehint">لا توجد خوادم... كن الأول! 🎮</div>';return;}
+    el.innerHTML=list.map(s=>`
+      <div class="srv-card" onclick="selSrv('${s.id}','${eh(s.name)}',${s.has_password},'${s.status}')">
+        <div>
+          <div class="srv-nm">${eh(s.name)}</div>
+          <div class="srv-inf">👥 ${s.players}/${s.max_players} | ${s.mode||'auto'} ${s.has_password?'🔒':'🔓'} ${s.spectators?`👁${s.spectators}`:''}</div>
+        </div>
+        <span class="badge ${s.status==='waiting'?'bw':'bp'}">${s.status==='waiting'?'انتظار':'جاري'}</span>
+      </div>`).join('');
+  }catch(e){}
+}
+function refSrv(){loadSrvs();toast('🔄 تم التحديث',1400);}
+
+async function crSrv(){
+  if(!uid||!udata){toast('❌ يجب تسجيل الدخول أولاً');return;}
+  const name=document.getElementById('sName').value.trim();
+  const pass=document.getElementById('sPass').value;
+  const maxP=document.getElementById('sMax').value;
+  const mode=document.getElementById('sMode').value;
+  if(!name){toast('❌ أدخل اسم الخادم');return;}
+
+  // ✅ تأكيد وجود المستخدم في الـ DB قبل إنشاء الخادم
+  await ensureUserRegistered();
+
+  const r=await fetch('/api/servers/create',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,password:pass,user_id:uid,max_players:parseInt(maxP),mode})});
+  const d=await r.json();
+  if(d.error){toast('❌ '+d.error);return;}
+  if(d.server_id){selSrvId=d.server_id;isHost=true;enterLob(d.server_id,name);}
+}
+
+async function ensureUserRegistered(){
+  // تأكد إن المستخدم موجود في الـ server memory
+  const check=await fetch(`/api/user/${uid}`);
+  if(!check.ok){
+    // أعد التسجيل
+    const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:udata.name,avatar:udata.avatar||''})});
+    const d=await res.json();
+    if(d.user_id){
+      uid=d.user_id;
+      localStorage.setItem('mj_uid',uid);
+    }
+  }
+}
+
+function selSrv(id,name,hasP,status){
+  selSrvId=id;
+  document.getElementById('joinNm').textContent=name;
+  document.getElementById('joinPasSec').style.display=hasP?'block':'none';
+  document.getElementById('joinPas').value='';
+  if(!hasP){confJoin();return;}
+  showS('joinSc');
+}
+
+async function confJoin(){
+  if(!uid||!udata){toast('❌ يجب تسجيل الدخول');return;}
+  await ensureUserRegistered();
+  const pass=document.getElementById('joinPas')?document.getElementById('joinPas').value:'';
+  const spec=document.getElementById('joinSpec')?.checked||false;
+  const r=await fetch('/api/servers/join',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({server_id:selSrvId,password:pass,user_id:uid,spectator:spec})});
+  const d=await r.json();
+  if(d.success){isHost=false;enterLob(selSrvId,document.getElementById('joinNm').textContent);}
+  else toast('❌ '+(d.error||'خطأ'));
+}
+
+// ════════════════════════════════════════════
+//  LOBBY
+// ════════════════════════════════════════════
+function enterLob(sid,sname){
+  curSrvId=sid;
+  document.getElementById('lobNm').textContent=sname;
+  document.getElementById('lobCode').textContent=sid;
+  document.getElementById('hostCtrl').style.display=isHost?'block':'none';
+  document.getElementById('waitMsg').style.display=isHost?'none':'block';
+  showS('lobSc');
+  socket.emit('join_server_room',{server_id:sid,user_id:uid});
+}
+function leaveLob(){curSrvId=null;showS('srvSc');loadSrvs();}
+function kickPl(tid){socket.emit('kick_player',{server_id:curSrvId,host_id:uid,target_id:tid});}
+function startG(){socket.emit('start_game',{server_id:curSrvId,host_id:uid});}
+
+socket.on('players_update',data=>{
+  const ps=data.players,hid=data.host_id,specs=data.spectators||[];
+  document.getElementById('plCnt').textContent=ps.length;
+  document.getElementById('plList').innerHTML=ps.map(p=>`
+    <div class="pr">
+      <div class="av-sm">${p.avatar?`<img src="${p.avatar}">`:'🎴'}</div>
+      <div style="flex:1"><span>${eh(p.name)}</span>${p.id===hid?'<span class="hb">مضيف</span>':''}</div>
+      ${isHost&&p.id!==uid?`<button class="btn btn-red btn-xs" onclick="kickPl('${p.id}')">طرد</button>`:''}
+    </div>`).join('');
+  if(specs.length){
+    document.getElementById('specList').innerHTML=`<div style="color:#88aadd;font-size:.75rem;margin-bottom:4px">👁 متفرجون: ${specs.map(s=>eh(s.name)).join('، ')}</div>`;
+  }
+});
+socket.on('kicked',d=>{if(d.user_id===uid){toast('❌ تم طردك');showS('srvSc');loadSrvs();}});
+
+// ════════════════════════════════════════════
+//  GAME START
+// ════════════════════════════════════════════
+socket.on('game_started',data=>{
+  myHand=data.your_hand; fldCards=data.field; myBank=[];
+  selHand=null; selFld=null; eatenThisTurn=false;
+  curTurn=data.current_turn; myPid=data.your_id;
+  players=data.players; plNm=data.player_names; plAv=data.player_avatars||{};
+  teamsData=data.teams||{}; tNames=data.tnames||{}; tColors=data.tcolors||{};
+  myTeamId=teamsData[myPid]||null;
+  hCount={}; players.forEach(p=>hCount[p]=7);
+  oppBanks={}; players.forEach(p=>oppBanks[p]=[]);
+
+  document.getElementById('drawCnt').textContent='📦 '+data.draw_count;
+
+  // Team banner
+  const tb=document.getElementById('teamBanner');
+  if(myTeamId&&!myTeamId.startsWith('solo')){
+    const partner=players.find(p=>p!==myPid&&teamsData[p]===myTeamId);
+    const col=myTeamId==='A'?'var(--team-a)':'var(--team-b)';
+    tb.style.background=`${col}22`;tb.style.border=`1px solid ${col}`;tb.style.color=col;
+    tb.textContent=`🤝 ${tNames[myPid]||'فريقك'} ${partner?'· شريكك: '+plNm[partner]:''}`;
+    tb.style.display='block';
+  }else{tb.style.display='none';}
+
+  startTimer();
+  showS('gameSc'); renderAll();
+  toast('🎮 بدأت اللعبة!',2000);
+});
+
+// ════════════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════════════
+function renderAll(){
+  const myTurn=curTurn===myPid;
+  const lbl=document.getElementById('turnLbl');
+  lbl.textContent=myTurn?'🟢 دورك!':`دور: ${plNm[curTurn]||''}`;
+  lbl.style.background=myTurn?'var(--green)':'var(--gold)';
+  lbl.style.color=myTurn?'#002':'#1a0800';
+  document.getElementById('claimBtn').disabled=!myTurn;
+  document.getElementById('meydanaBtn').disabled=!myTurn;
+  document.getElementById('endTurnBtn').style.display=myTurn&&eatenThisTurn?'block':'none';
+  renderOpp(); renderFld(); renderHand(); renderBank(); renderOppBanks();
+}
+
+function renderOpp(){
+  document.getElementById('oppRow').innerHTML=players.filter(p=>p!==myPid).map(p=>{
+    const isCur=p===curTurn;
+    const pt=teamsData[p]; const mt=myTeamId;
+    const partner=pt&&mt&&pt===mt&&!pt.startsWith('solo');
+    const tcls=pt==='A'?'team-a':pt==='B'?'team-b':'';
+    return `<div class="opp ${isCur?'ct':''} ${tcls}">
+      <div class="opp-av">${plAv[p]?`<img src="${plAv[p]}">`:'🎴'}</div>
+      <div class="opp-c">${hCount[p]??0}</div>
+      <div class="opp-n">${eh(plNm[p]||'')}</div>
+      ${partner?'<div class="opp-partner">🤝 شريك</div>':''}
+    </div>`;
+  }).join('');
+}
+
+function renderFld(){
+  const r=document.getElementById('fldRow');
+  r.innerHTML=fldCards.map(c=>buildCard(c,'f')).join('');
+  r.querySelectorAll('.card').forEach((el,i)=>el.onclick=()=>selFldC(fldCards[i]));
+}
+
+function renderHand(){
+  const r=document.getElementById('myHd');
+  document.getElementById('myHdCnt').textContent=myHand.length;
+  r.innerHTML=myHand.map(c=>buildCard(c,'h')).join('');
+  r.querySelectorAll('.card').forEach((el,i)=>el.onclick=()=>selHandC(myHand[i]));
+}
+
+function renderBank(){
+  document.getElementById('myBkCnt').textContent=myBank.length;
+  const tp=myBank.reduce((s,c)=>s+pts(c.rank),0);
+  document.getElementById('myBkPts').textContent=tp+' نقطة';
+  document.getElementById('myBkStack').innerHTML=myBank.slice(-22).map(c=>{
+    if(c.rank==='JOKER') return `<div class="bc j">🃏</div>`;
+    const red=['♥','♦'].includes(c.suit);
+    return `<div class="bc ${red?'r':'b'}"><span>${c.rank}</span><span style="font-size:.45rem">${c.suit}</span></div>`;
+  }).join('');
+}
+
+function renderOppBanks(){
+  document.getElementById('oppBanks').innerHTML=players.filter(p=>p!==myPid).map(p=>{
+    const bank=oppBanks[p]||[];
+    return `<div class="opp-bank-box" onclick="grabBank('${p}')">
+      <div class="opp-bank-nm">${eh(plNm[p]||'')}</div>
+      <div class="opp-bank-cnt">🏦${bank.length}</div>
+      <div class="opp-bank-stack">${bank.slice(-5).map(c=>{
+        if(c.rank==='JOKER') return `<div class="bc j" style="width:18px;height:28px">🃏</div>`;
+        const red=['♥','♦'].includes(c.suit);
+        return `<div class="bc ${red?'r':'b'}" style="width:18px;height:28px"><span style="font-size:.42rem">${c.rank}</span></div>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildCard(card,ctx){
+  const sh=ctx==='h'&&selHand?.id===card.id;
+  const sf=ctx==='f'&&selFld?.id===card.id;
+  const sel=sh?'sel':sf?'fsel':'';
+  const p=pts(card.rank);
+  const pl=p>0?`<span class="cpts">${p}</span>`:'';
+  if(card.rank==='JOKER'){
+    return `<div class="card jok ${sel}" data-id="${card.id}">${pl}<div class="cr">🃏</div><div class="cs">جوكر</div></div>`;
+  }
+  const red=['♥','♦'].includes(card.suit);
+  return `<div class="card ${red?'red':'blk'} ${sel}" data-id="${card.id}">${pl}<div class="cr">${card.rank}</div><div class="cs">${card.suit}</div></div>`;
+}
+
+function selHandC(c){selHand=selHand?.id===c.id?null:c;renderHand();renderFld();}
+function selFldC(c){selFld=selFld?.id===c.id?null:c;renderFld();renderHand();}
+function cancelSel(){selHand=null;selFld=null;renderHand();renderFld();}
+
+// ════════════════════════════════════════════
+//  GAME ACTIONS
+// ════════════════════════════════════════════
+function doClaim(){
+  if(!selHand||!selFld){toast('❗ اختر ورقة من يدك وورقة من الميدان');return;}
+  socket.emit('claim_card',{server_id:curSrvId,user_id:myPid,hand_card:selHand.id,field_card:selFld.id});
+  selHand=null; selFld=null;
+}
+
+function doMeydana(){
+  if(!selHand){toast('❗ اختر ورقة من يدك للميدنة');return;}
+  socket.emit('meydana',{server_id:curSrvId,user_id:myPid,card_id:selHand.id});
+  selHand=null;
+}
+
+function doEndTurn(){
+  socket.emit('end_turn',{server_id:curSrvId,user_id:myPid});
+}
+
+function grabBank(targetId){
+  socket.emit('grab_bank',{server_id:curSrvId,user_id:myPid,target_id:targetId});
+}
+
+// ════════════════════════════════════════════
+//  SOCKET: GAME EVENTS
+// ════════════════════════════════════════════
+socket.on('claim_announced',data=>{
+  const isMe=data.player_id===myPid;
+  const match=myHand.find(c=>c.rank===data.hand_card.rank||c.rank==='JOKER');
+  const sameTeam=myTeamId&&teamsData[data.player_id]===myTeamId&&!myTeamId.startsWith('solo');
+
+  if(!isMe&&match&&!sameTeam){
+    showChalPop(data,match);
+  }else if(isMe){
+    toast('⏳ انتظر... هل سيعارضك أحد؟');
+    setTimeout(()=>socket.emit('resolve_claim',{server_id:curSrvId,user_id:myPid}),3500);
+  }else{
+    toast(`${data.player_name} طلب ${data.field_card.rank}${data.field_card.suit}`);
+  }
+});
+
+function showChalPop(cd,mc){
+  chalCard=mc;
+  document.getElementById('cTitle').textContent=`${cd.player_name} طلب ${cd.field_card.rank}${cd.field_card.suit}!`;
+  document.getElementById('cInfo').textContent=`عندك ${mc.rank}${mc.suit} — هل تعارضه؟`;
+  let s=3; document.getElementById('cTimer').textContent=s;
+  document.getElementById('overlay').style.display='block';
+  document.getElementById('claimPop').style.display='block';
+  clearInterval(chalTO);
+  chalTO=setInterval(()=>{s--;document.getElementById('cTimer').textContent=s;if(s<=0){clearInterval(chalTO);skipChal();}},1000);
+}
+function doChal(){clearInterval(chalTO);closeChalPop();if(!chalCard)return;socket.emit('challenge_claim',{server_id:curSrvId,user_id:myPid,card:chalCard.id});toast('🤜 عارضت!');}
+function skipChal(){clearInterval(chalTO);closeChalPop();}
+function closeChalPop(){document.getElementById('overlay').style.display='none';document.getElementById('claimPop').style.display='none';chalCard=null;}
+
+socket.on('challenge_announced',d=>toast(`⚡ ${d.player_name} عارض!`));
+
+socket.on('claim_resolved',data=>{
+  fldCards=data.field; hCount=data.hands_count; curTurn=data.current_turn;
+  document.getElementById('drawCnt').textContent='📦 '+data.draw_count;
+
+  if(data.winner===myPid){
+    if(data.won_cards) myBank.push(...data.won_cards);
+    eatenThisTurn=true;
+    toast(`🏆 أخذت ${data.won_cards?.length||0} ورقة!`);
+  }else{
+    // تحديث بنك الفائز
+    if(data.won_cards){
+      if(!oppBanks[data.winner]) oppBanks[data.winner]=[];
+      oppBanks[data.winner].push(...data.won_cards);
+    }
+    toast(`${data.winner_name} أخذ الأوراق`);
+  }
+  renderAll();
+});
+
+socket.on('your_hand',data=>{
+  myHand=data.hand;
+  if(data.drawn&&data.drawn.length>0&&curTurn===myPid){
+    dnotif(`📥 سُحب لك ${data.drawn.length} ورقة جديدة!`);
+  }
+  renderHand();
+});
+
+socket.on('meydana_done',data=>{
+  fldCards=data.field; hCount=data.hands_count; curTurn=data.next_turn;
+  eatenThisTurn=false;
+  document.getElementById('drawCnt').textContent='📦 '+data.draw_count;
+  toast(`${data.player_name} ميدّن ${data.card.rank}${data.card.suit}`);
+  renderAll();
+});
+
+socket.on('turn_changed',data=>{
+  curTurn=data.next_turn; hCount=data.hands_count; eatenThisTurn=false;
+  document.getElementById('drawCnt').textContent='📦 '+data.draw_count;
+  renderAll();
+});
+
+socket.on('bank_grabbed',data=>{
+  if(data.grabber_id===myPid){
+    myHand.push(data.card); renderHand();
+    toast(`🤜 أخذت ورقة من بنك ${data.target_name}!`);
+  }else{
+    if(!oppBanks[data.target_id]) oppBanks[data.target_id]=[];
+    const idx=oppBanks[data.target_id].findIndex(c=>c.id===data.card.id);
+    if(idx!==-1) oppBanks[data.target_id].splice(idx,1);
+  }
+  renderOppBanks();
+  toast(`${data.grabber_name} سحب من بنك ${data.target_name}`);
+});
+
+socket.on('cards_buried',data=>{fldCards=data.field;renderFld();toast('🪦 تم الدفن!');});
+socket.on('error',d=>toast('❌ '+d.msg));
+
+// ════════════════════════════════════════════
+//  GAME END
+// ════════════════════════════════════════════
+socket.on('game_ended',data=>{
+  const dur=stopTimer();
+  document.getElementById('gameDuration').textContent=`⏱ مدة المباراة: ${dur}`;
+
+  const medals=['🥇','🥈','🥉'],mc=['gm','sm','bm'];
+
+  // نتائج الفرق
+  const ts=data.team_scores||{};
+  const tl=data.tlist||[];
+  const tb=document.getElementById('teamScoreBox');
+  if(Object.keys(ts).length>1&&tl.length>0){
+    const sorted=Object.entries(ts).sort((a,b)=>b[1]-a[1]);
+    tb.innerHTML=`<div style="background:var(--mb);border-radius:11px;padding:11px;margin-bottom:10px;border:1.5px solid #88ccff">
+      <div style="color:#88ccff;font-size:.82rem;font-weight:700;text-align:center;margin-bottom:7px">🏆 نتائج الفرق</div>
+      ${sorted.map(([tid,score],i)=>{
+        const col=tid==='A'?'var(--team-a)':'var(--team-b)';
+        const members=tl[tid.charCodeAt(0)-65]||[];
+        return `<div style="padding:6px 0;border-bottom:1px solid var(--ab)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="color:${col};font-weight:700">${i===0?'🥇':''} الفريق ${tid}</span>
+            <span style="color:var(--gold);font-weight:700">${score} نقطة</span>
+          </div>
+          <div style="color:#88aadd;font-size:.7rem;margin-top:3px">${members.map(p=>`${data.pnames[p]||p}: ${data.scores[p]||0}`).join(' • ')}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }else{tb.innerHTML='';}
+
+  document.getElementById('scoreList').innerHTML=data.ranking.map((pid,i)=>{
+    const d2=data.details[pid];
+    const tn=data.tnames?.[pid]||'';
+    return `<div class="sc-card">
+      <div class="sc-rank ${mc[i]||''}">${medals[i]||`#${i+1}`}</div>
+      <div class="sc-nm">${eh(data.pnames[pid]||pid)}</div>
+      ${tn&&!tn.includes('solo')?`<div style="color:#88ccff;font-size:.75rem;text-align:center">🤝 ${tn}</div>`:''}
+      <div class="sc-pts">${data.scores[pid]} نقطة</div>
+      ${d2?`<div class="sc-bd">
+        <span>📦 بدون: ${d2.no_pts.length}</span>
+        <span>⭐ بنقاط: ${d2.with_pts.length}</span>
+      </div>`:''}
+    </div>`;
+  }).join('');
+
+  showS('scoreSc');
+});
+
+function playAgn(){if(curSrvId)enterLob(curSrvId,'الخادم');else showS('srvSc');}
+function exitG(){curSrvId=null;stopTimer();showS('srvSc');loadSrvs();}
+
+// Apply saved theme
+const saved=localStorage.getItem('mj_theme');
+if(saved) setTheme(saved);
+
+// Auto refresh
+setInterval(()=>{
+  if(document.getElementById('srvSc').classList.contains('active')) loadSrvs();
+},8000);
+</script>
+</body>
+</html>
