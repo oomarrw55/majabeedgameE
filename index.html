@@ -444,7 +444,7 @@ let gameStartTime=null, timerInt=null;
 let eatenThisTurn=false;
 let oppBanks={};
 
-const socket = io();
+const socket = io(window.location.origin);
 
 // ════════════════════════════════════════════
 //  HELPERS
